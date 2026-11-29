@@ -33,3 +33,4 @@
 | 2026-10-28 | investigacion fase 1: extract en CrashLoop (OOM), re-extracción y falsos RUN | ~180 | diagnosticar el OOM a ciegas; /tmp volátil | 4 trampas en hechos (CrashLoop, psql -f, /tmp, Monitor) |
 | 2026-10-29 | investigacion fase 2: searxng, worker, usuario searxng del proxy, imagen sha-54e98a3 | ~250 | recargar Squid/SearXNG al cambiar ConfigMap; probar imágenes con pod efímero | 3 trampas en hechos |
 | 2026-11-11 | Flux en CrashLoop de noche (k3s salió por etcd lento en pibot), pod claude-remote deslogueado, swap-out de pve | ~45 | 3 consultas query_range ad hoc a VictoriaMetrics; confusión de zonas horarias en journalctl; cómo ver las ventanas de Remote Control del pod | `hl.py vm`, 2 datos y 3 trampas en hechos, PENDIENTES § 4g y § 4b3 |
+| 2026-11-28 | vision: go2rtc desplegado, estudio de visión AI, prueba de RTSP y audio | ~90 | UDP P2P desde la red de pods; guarda rechaza heredocs y comandos compuestos | 1 trampa en hechos |

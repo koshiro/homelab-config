@@ -306,3 +306,4 @@ Solo datos estables. Lo que cambia (pods, NodePorts libres, disco) se consulta c
 - **Drenar un worker manda sus pods a pibot** (master, 3,8 GB, sin taint): el 2026-11-09 `minecraft-spiral2` (Java, 2 GiB) en
   pibot hizo OOM en bucle, reinició k3s 41 veces y colgó el nodo (hubo que cortarle la corriente). Antes de un drain: `kubectl get pods
   -A -o wide` y comprobar que lo pesado tenga afinidad que excluya pibot; los Deployments de Minecraft ya la tienen. (2026-11-09)
+- go2rtc con cámara Xiaomi TUTK en un pod normal → «read udp: i/o timeout» (en la LAN directa funciona): usar `hostNetwork: true` (hipótesis NAT; confirmar tras el merge del PR de `vision`). Enviar audio a `chuangmi.camera.ipc009` tumba go2rtc (`panic`, `Session25.SendFrameData` sin implementar). (2026-11-28)
