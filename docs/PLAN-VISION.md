@@ -8,7 +8,7 @@ de los gatos. Debe poder sumar cámaras y alertas.
 Adoptar piezas maduras y no escribir un servicio propio todavía:
 
 ```
-Cámara(s) ──P2P──▶ go2rtc ──RTSP──▶ Frigate (GPU, node-1) ──MQTT──▶ Home Assistant ──▶ sonido (go2rtc → parlante)
+Cámara(s) ──P2P──▶ go2rtc ──RTSP──▶ Frigate (GPU, node-1) ──MQTT──▶ Home Assistant ──▶ sonido (parlante ESP32)
                      ▲                 │ grabaciones                 (reglas)     ├──▶ Telegram con foto
            nube Xiaomi (claves)        ▼                                          └──▶ otras alertas
                                   NFS homelab-storage
@@ -37,10 +37,11 @@ Cámara(s) ──P2P──▶ go2rtc ──RTSP──▶ Frigate (GPU, node-1) �
 
 ## 3. Riesgos, en orden
 
-1. **Estabilidad y parlante.** La documentación de go2rtc dice que `cs2` funciona bien y `tutk` «terriblemente», y
-   esta cámara usa `tutk`. El video funcionó en pruebas cortas; el audio hacia la cámara **no se ha probado**.
-   Medir 48 h antes de construir encima. Plan B de video: firmware por UART (RTSP nativo, hay que abrir la cámara).
-   Plan B de sonido: parlante ESP32 (ESPHome) junto al baño, que además no depende de la nube.
+1. **Estabilidad.** La documentación de go2rtc dice que `cs2` funciona bien y `tutk` «terriblemente», y esta cámara
+   usa `tutk`. Desde la red de pods no conecta (timeout UDP): requiere `hostNetwork`. Medir 48 h antes de construir
+   encima. Plan B: firmware por UART (RTSP nativo, hay que abrir la cámara).
+   **Parlante de la cámara: descartado** (probado 2026-11-28; go2rtc se cae al enviar audio, `TUTK/25` sin
+   implementar). El sonido sale de un parlante ESP32 (ESPHome) junto al baño, que además no depende de la nube.
 2. **VRAM sin aislar.** Frigate comparte GPU con ComfyUI, Ollama y Plex; un trabajo grande puede dejarlo sin memoria y
    sin detección. Mitigar: `--reserve-vram` en ComfyUI, alerta si Frigate deja de inferir, y medir su consumo real
    (no publicado). Si no basta: acelerador dedicado (Hailo o Coral).
@@ -98,7 +99,7 @@ Cámara(s) ──P2P──▶ go2rtc ──RTSP──▶ Frigate (GPU, node-1) �
 | Frigate | node-1 (GPU) | 3–4 Gi + `/dev/shm` | Config y SQLite en `local-path` (con respaldo); grabaciones en NFS |
 | Home Assistant | node-3 | 0,5–1 Gi | `local-path` con respaldo |
 
-Antes de la fase 2 liberar o redimensionar RAM en node-1. Retención inicial: solo eventos 14 días; continuo 2 días.
+node-1 tiene ~6,3 Gi sin reservar: Frigate (request 3 Gi, límite 4 Gi, `PriorityClass` propia) cabe sin mover pods. Retención inicial: solo eventos 14 días; continuo 2 días.
 Las cámaras graban dentro de la casa: nada público, cuentas propias en Frigate (puerto 8971) y HA.
 
 ## 7. Fases
@@ -106,7 +107,7 @@ Las cámaras graban dentro de la casa: nada público, cuentas propias en Frigate
 | # | Entrega | Se da por hecha cuando |
 |---|---|---|
 | 0 | go2rtc en el cluster, RTSP con clave | 48 h de video sin cortes relevantes; sin clave no entra |
-| 1 | Prueba del parlante | Un audio se oye en la cámara (o se decide ESP32) |
+| 1 | Parlante ESP32 (ESPHome) | Un audio disparado desde el cluster se oye junto al baño |
 | 2 | Mosquitto + Frigate, zonas, grabación; alerta si cae | Línea base de una semana; VRAM y latencia medidas |
 | 3 | Home Assistant: regla, enfriamiento, Telegram | Cumple el criterio de activación de §4 |
 | 4 | Evaluación con sonido | Informe de efectividad y decisión (seguir, barrera, otra) |
@@ -114,7 +115,7 @@ Las cámaras graban dentro de la casa: nada público, cuentas propias en Frigate
 
 ## 8. Pendiente de decidir (usuario)
 
-- ¿Hay otros perros? ¿Dónde irá la cámara y qué ancho tiene el acceso al baño?
+- Un solo perro (Malinois); las barreras físicas no la detienen. ¿Dónde irá la cámara y el parlante?
 - Sonido: voz grabada o tono.
 - Home Assistant: instalación nueva (no hay una en el cluster).
 

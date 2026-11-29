@@ -20,6 +20,10 @@ spec:
         vision/config: "1"        # subir al cambiar el Secret: go2rtc no relee la config
     spec:
       automountServiceAccountToken: false
+      # TUTK (UDP) no sobrevive al NAT de la red de pods: «read udp: i/o timeout». Con la red del host, 8554 y 1984
+      # quedan en la IP del nodo (ambos con clave) y las NetworkPolicy no aplican.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -78,7 +82,7 @@ spec:
   ports:
     - {name: rtsp, port: 8554, targetPort: rtsp, nodePort: 30854}
 ---
-# La API (reproducir audio, snapshots) solo dentro del namespace.
+# API (snapshots) para el cluster. Con hostNetwork también responde en <IP del nodo>:1984, con clave.
 apiVersion: v1
 kind: Service
 metadata:
