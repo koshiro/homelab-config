@@ -315,9 +315,8 @@ journald (en RAM), logs de pods, meshmonitor (SQLite de 173 MB, 0,5–3 GB/día)
     tiene afinidad requerida fuera del control-plane y PVC nuevo `meshmonitor-data-worker`, copiado con la app
     detenida (sha256 idéntico, `integrity_check` ok). En pve suma ~5 % a lo que ya recibe. El bot y el admin
     siguen en pibot (no escriben).
-  - [ ] ⏰ 2026-11-28 Borrar el PVC viejo `meshmonitor-data` (queda en pibot sin uso; Flux no poda PVC):
-    `kubectl -n meshmonitor delete pvc meshmonitor-data`. Antes confirmar que el respaldo nocturno del PVC nuevo
-    funciona (`/nvme/k8s/backups/apps/meshmonitor`).
+  - [x] ⏰ 2026-11-28 Borrar el PVC viejo `meshmonitor-data` (hecho 2026-11-29 09:05 GMT-3). Antes se verificó el
+    respaldo del PVC nuevo (`/nvme/k8s/backups/apps/meshmonitor`, 2026-11-29 02:48, `integrity_check` ok).
 - [ ] Si tras el PR #205 y el escalonado de respaldos el desgaste sigue alto: mover el datastore de k3s a Postgres en pve
   (`--datastore-endpoint`) o etcd a otro disco; es el único cambio que lo resuelve de raíz (cambio grande).
 
