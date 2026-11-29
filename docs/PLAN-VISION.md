@@ -1,6 +1,7 @@
 # Plan: visión AI centralizada en el homelab
 
-Estado al 2026-11-28: fase 0 en revisión. Primer caso de uso: avisar con un sonido cuando la perra se acerque al baño
+Estado al 2026-11-29: go2rtc en producción; se adelanta Frigate con detección de `dog`/`cat` y un aviso provisorio por
+Telegram (`avisador.py`), sin Mosquitto ni Home Assistant todavía. Primer caso de uso: avisar con un sonido cuando la perra se acerque al baño
 de los gatos. Debe poder sumar cámaras y alertas.
 
 ## 1. Resumen de la recomendación
