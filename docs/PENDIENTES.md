@@ -372,9 +372,8 @@ Plan completo en fases: `docs/PLAN-FLUX.md` (2026-10-15).
 - [x] Fase 5 de `docs/PLAN-FLUX.md` (2026-10-16): errores de Flux a Telegram, estado en los commits de GitHub y
   `FluxSinReconciliar` en vmalert.
 - [ ] Fases 6–8 de `docs/PLAN-FLUX.md`: prueba de fallas, prune y automerge, `hl.py inventario`.
-- [ ] Decidir si se borran `cluster/kustomization.yml` y los `kustomization.yaml` de capa (`00-infrastructure/`…): son
-  de la época de `kubectl apply -k`, Flux no los usa y la raíz no incluye immich, minecraft, claude-remote ni
-  postgresql (el CI los valida igual).
+- [x] Borrados `cluster/kustomization.yml` y los `kustomization.yaml` de capa (2026-11-29): eran de la época de
+  `kubectl apply -k` y Flux no los usaba.
 
 ## 6b. Actualizaciones con Renovate (2026-10-15)
 
@@ -396,8 +395,8 @@ Dry-run local (Node 24+ o `npm_config_engine_strict=false`):
   (automerge en la fase 7 de Flux); desde 2026-10-16 lo aplica Flux al mergear.
 - [ ] Fase 7 de Flux: automerge de `monitoreo`, `utilidades` y `cloudflare` en parches y menores.
 - [x] El operador CNPG está versionado como HelmRelease `cnpg` (chart 0.26.0 = CNPG 1.27.0, 2026-10-16).
-- [ ] Renovate todavía no lo ve: el manager `flux` solo mira `gotk-components.yaml` por defecto. Sumar
-  `cluster/00-infrastructure/cnpg/helmrelease.yaml` a su `managerFilePatterns` (y probar con el dry-run local).
+- [x] Renovate ve el chart de CNPG (2026-11-29): manager `flux` sobre
+  `cluster/00-infrastructure/cnpg/helmrelease.yaml`, un PR por versión menor.
 
 ## 7. IoT
 
@@ -406,8 +405,10 @@ Dry-run local (Node 24+ o `npm_config_engine_strict=false`):
 ## 8. Documentación
 
 - [ ] Rehacer `docs/` cuando el cluster esté estable: `docs/guides` tiene numeración duplicada (09_, 10_), varias guías describen estado antiguo (ArgoCD, TrueNAS). Estructura propuesta: `docs/arquitectura.md`, `docs/operacion/` (apagado, respaldos, SOPS), `docs/apps/<app>.md`, `docs/runbooks/`.
-- [ ] Revisar `docs/RESILIENCIA-POST-APAGON-ANALISIS.md`, `docs/RESUMEN-ACCIONES-RESILIENCIA.md`, `docs/OVERSEERR-INTERMITENCIA-SOLUCION.md`, `docs/storage_optimization_audit.md` → integrar o eliminar.
-- [ ] Los docs de `docs/guides/` (salvo `08_plex_remote_access_setup.md`), `docs/runbooks/`, `docs/security/` y los análisis de resiliencia/Overseerr **no están versionados**: `~/.gitignore_global` ignora `docs`. Decidir qué se versiona (`git add -f`) y qué se archiva.
+- [x] Docs de resiliencia, Overseerr y almacenamiento (2026-11-29): describían TrueNAS y arreglos ya aplicados en los
+  manifiestos; nada que integrar. No estaban versionados; archivados fuera del repo en
+  `~/Documents/homelab-docs-archivo/`.
+- [ ] Los docs de `docs/guides/` (salvo `08_plex_remote_access_setup.md`), `docs/runbooks/`, `docs/security/` **no están versionados**: `~/.gitignore_global` ignora `docs`. Decidir qué se versiona (`git add -f`) y qué se archiva.
 - [x] Limpieza 2026-10-01: eliminados playbooks de TrueNAS/one-off (`*truenas*`, `create_vms`, `mount_nfs`, `revert_nvidia_driver`, `shutdown_proxmox`, `resize_vm_disks`), 15 scripts obsoletos (TrueNAS, resiliencia, Plex one-off), manifiestos sin uso (`nfs-csi-driver`, HelmRelease de Traefik, dashboards/exporter/secret de TrueNAS, KSOPS) y restos Helm de Immich.
 
 ## 9. Otros

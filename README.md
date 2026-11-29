@@ -89,7 +89,6 @@ cluster/
   apps/               Immich, Minecraft, PostgreSQL, Ollama, ComfyUI, WebODM, AirPrint, sitios estáticos, …
   flux/               Flux: flux-system/ (controladores y fuente), capas.yaml y apps.yaml (una Kustomization por carpeta)
   components/         proteger-datos: Flux nunca poda PV, PVC, Namespace ni el Cluster de CNPG
-  kustomization.yml   Raíz de la época de `kubectl apply -k` (Flux no la usa; incompleta)
 docs/               ARQUITECTURA.md, PENDIENTES.md, guides/
 proxmox/            Configuración versionada del host (ZFS, NFS, sanoid, restic, LXC nas)
 pibot/              Configuración versionada de la Pi master (boot, k3s, apagado ordenado)

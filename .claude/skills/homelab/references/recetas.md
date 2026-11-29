@@ -20,8 +20,7 @@ ExitWorktree `keep` → en `~/git/homelab-config`: `git pull --ff-only` → `git
    `components` y `decryption`); `bash scripts/flux/flate.sh test`. Desde 2026-10-16 la app la crea Flux al mergear:
    nada de `kubectl apply -k` ni `sops -d | kubectl`. Después: `$F reconcile ks <app> --with-source` → `$H flux` →
    `$H wait <ns> <deploy>` → `$H app <ns>`.
-6. Fila en `README.md` § Servicios, respaldo (receta *respaldo*), PR. `cluster/kustomization.yml` es la raíz de la
-   época de `kubectl apply -k`: Flux no la usa, no hace falta tocarla.
+6. Fila en `README.md` § Servicios, respaldo (receta *respaldo*), PR.
 
 ## Sitio estático en pibot
 1. Copiar `cluster/apps/noledigasanadie/` (o `josekast/` si necesita ConfigMap de nginx; SPA → ver `cluster/apps/cyano/`).

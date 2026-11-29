@@ -14,6 +14,9 @@
   "kubernetes": {
     "managerFilePatterns": ["/^cluster/.+\\.ya?ml$/"]
   },
+  "flux": {
+    "managerFilePatterns": ["/^cluster/00-infrastructure/cnpg/helmrelease\\.yaml$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -116,6 +119,13 @@
       "description": "cert-manager y el plugin de CNPG van juntos",
       "matchPackageNames": ["cert-manager/cert-manager", "cloudnative-pg/plugin-barman-cloud"],
       "groupName": "cnpg-respaldos"
+    },
+    {
+      "description": "Operador CNPG (chart): upstream recomienda subir de a una versión menor",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["cloudnative-pg"],
+      "separateMultipleMinor": true,
+      "prBodyNotes": ["Subir de a una versión menor del operador por PR. Receta *subir CNPG* en la skill homelab."]
     },
     {
       "description": "Postgres: nunca saltos mayores automáticos (requieren pg_upgrade o importación)",
