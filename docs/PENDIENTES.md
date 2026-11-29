@@ -76,7 +76,9 @@ Arquitectura objetivo y plan por fases: [ARQUITECTURA.md](ARQUITECTURA.md). Este
 - [x] `.truenas-api-key` fuera del índice de git (2026-10-01); sigue en el historial. La VM 101 ya no existe, así que la key quedó inválida.
 - [x] Contraseña del rol `immich` rotada (2026-10-01); `homelab-postgres-superuser` (secret de bootstrap de CNPG) alineado con la misma.
 - [x] `WO_SECRET_KEY` de WebODM rotada (2026-10-01); `secret.sops.yml` ahora incluye `namespace: webodm`.
-- [ ] Cookies movidas a `~/git/security-assessment/evidence/from-homelab-config/` — **no están ignoradas allí** (siguen sin trackear al 2026-10-10); decidir si se cifran o borran antes de commitear en ese repo.
+- [x] Cookies que se habían movido a `~/git/security-assessment/evidence/from-homelab-config/` (revisado 2026-11-29):
+  la carpeta y los archivos ya no están en `~/git` ni en `~/Documents`, no aparecen en el historial de ese repo y su
+  `.gitignore` local excluye `**/cookies*.json` (cambio aún sin commitear allí).
 - [x] ~~TrueNAS por tailnet~~: obsoleto, TrueNAS retirado (el pool vive en Proxmox).
 - [x] **qBittorrent:** WebUI de vuelta en `qbittorrent.danielriquelme.cl` tras Cloudflare Access (2026-10-10, PR #31); NodePort 30808 queda para LAN/tailnet. `networkpolicy.yml` no está aplicado (solo `allow-arr-suite-communication`). Sin login desde la red de pods (`WebUI\AuthSubnetWhitelist=10.42.0.0/16`, lo fija el init container del Deployment; 2026-10-10, PR #40): Access es la única barrera pública. La contraseña sigue para clientes fuera de esa red.
 - [x] Cloudflare Access para apps de administración: la app «Homelab admin» cubre grafana, comfyui, swarmui, galeria, chat, sonarr, radarr, prowlarr, bazarr y qbittorrent (verificado por API 2026-10-10). Recordatorio: el comodín `*.danielriquelme.cl → traefik` hace público todo Ingress; agregar a Access cada app de administración nueva.
@@ -94,7 +96,7 @@ Arquitectura objetivo y plan por fases: [ARQUITECTURA.md](ARQUITECTURA.md). Este
   `pitr-prueba` desde Garage) idéntica a producción (170 MB, 3 290 assets). `check-backups.sh` vigila el WAL (≤ 6 h) y
   los snapshots/réplica de `garage`.
 - Se mantiene el `pg_dump` diario de immich como segunda vía (formato lógico, restaurable en otra versión).
-- [ ] CNPG 1.27.0 está atrasado (1.29.3/1.30.1 al 2026-10-14): actualizar el operador, idealmente vía Renovate.
+- [x] CNPG 1.27.0 atrasado: el operador corre 1.30.1 (chart 0.29.1, verificado 2026-11-29).
 
 ## 4b2. Mantención urgente de Proxmox (bug de ZFS)
 
@@ -315,9 +317,8 @@ journald (en RAM), logs de pods, meshmonitor (SQLite de 173 MB, 0,5–3 GB/día)
     tiene afinidad requerida fuera del control-plane y PVC nuevo `meshmonitor-data-worker`, copiado con la app
     detenida (sha256 idéntico, `integrity_check` ok). En pve suma ~5 % a lo que ya recibe. El bot y el admin
     siguen en pibot (no escriben).
-  - [ ] ⏰ 2026-11-28 Borrar el PVC viejo `meshmonitor-data` (queda en pibot sin uso; Flux no poda PVC):
-    `kubectl -n meshmonitor delete pvc meshmonitor-data`. Antes confirmar que el respaldo nocturno del PVC nuevo
-    funciona (`/nvme/k8s/backups/apps/meshmonitor`).
+  - [x] ⏰ 2026-11-28 Borrar el PVC viejo `meshmonitor-data` (hecho 2026-11-29 09:05 GMT-3). Antes se verificó el
+    respaldo del PVC nuevo (`/nvme/k8s/backups/apps/meshmonitor`, 2026-11-29 02:48, `integrity_check` ok).
 - [ ] Si tras el PR #205 y el escalonado de respaldos el desgaste sigue alto: mover el datastore de k3s a Postgres en pve
   (`--datastore-endpoint`) o etcd a otro disco; es el único cambio que lo resuelve de raíz (cambio grande).
 
@@ -354,8 +355,9 @@ Decisión 2026-10-08: **VictoriaMetrics single-node** en vez de kube-prometheus-
   `SwapHostProxmox` antes del drop-in de `qemu.slice`; `DiscoSectoresNuevos` en `sdd` (WD 2 TB de ~89 500 h, pool
   `scratch`) por `Current_Pending_Sector` 0 → 1 el 2026-10-13. Único ajuste: `DiscoCaliente` en HDD/SSD de 50 a 55 °C
   (en el scrub llegaron a 51–53 °C, dentro de especificación).
-- [ ] Vigilar `sdd`: si `Current_Pending_Sector` sigue subiendo o pasa a reasignados, sacarlo de `scratch` (recrear el pool
-  solo con `sdc`; es desechable).
+- [x] Vigilar `sdd` (cerrado 2026-11-29): `Current_Pending_Sector` volvió a 0, sin sectores reasignados y `scratch`
+  ONLINE. Si reaparece avisa `DiscoSectoresNuevos`; entonces sacarlo de `scratch` (recrear el pool solo con `sdc`; es
+  desechable).
 - [ ] Retomar `security-audit` (secret `midas-cookies`, ya eliminado del cluster) si hace falta; no es parte del monitoreo.
 
 ## 6. GitOps con Flux
@@ -399,7 +401,7 @@ Dry-run local (Node 24+ o `npm_config_engine_strict=false`):
 
 ## 7. IoT
 
-- [ ] Mosquitto/Meshtastic: no hay manifiestos en el repo (la carpeta `cluster/07-iot/` ya no existe). Si se retoma, partir de cero.
+- [x] Mosquitto/Meshtastic (cerrado 2026-11-29): el broker está en `cluster/apps/mqtt/` (ver su README).
 
 ## 8. Documentación
 
