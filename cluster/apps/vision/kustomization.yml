@@ -1,0 +1,10 @@
+# Visión AI con cámaras. Plan y fases: docs/PLAN-VISION.md. secret.sops.yaml entra por solo-flux/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: vision
+resources:
+  - namespace.yml
+  - go2rtc.yml
+  - networkpolicy.yml
+components:
+  - ../../components/proteger-datos
