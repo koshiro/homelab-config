@@ -55,6 +55,7 @@ export KUBECONFIG=~/.kube/config-homelab
 | SwarmUI | `comfyui` | `swarmui.danielriquelme.cl` · NodePort 30190 · `swarmui.lan` | NFS `comfyui` (`swarmui/`, salidas en `output/swarmui`) | ✅ interfaz sobre ComfyUI, sin GPU propia |
 | SmartGallery | `comfyui` | `galeria.danielriquelme.cl` · NodePort 30189 · `galeria.lan` | NFS `comfyui` (`smartgallery/`) | ✅ galería de `output/` |
 | WebODM | `webodm` | NodePort 31808 (tailnet) | local-path | ✅ |
+| Visión AI | `vision` | RTSP `192.168.1.15:30854` (usuario y clave) | — (sin estado) | 🧪 fase 0: go2rtc para cámaras ([README](cluster/apps/vision/README.md), [plan](docs/PLAN-VISION.md)) |
 | AirPrint Canon MP250 | `canon-mp250-airprint` | LAN · admin CUPS NodePort 31631 | — | ✅ |
 | noledigasanadie | `noledigasanadie` | `noledigasanadie.danielriquelme.cl` · NodePort 30891 | disco de pibot `/var/lib/homelab-noledigasanadie` (respaldo diario al NAS) | ✅ en pibot |
 | josekast.cl | `josekast` | `josekast.cl`, `www.josekast.cl` · NodePort 30890 | disco de pibot `/var/lib/homelab-josekast` (respaldo diario al NAS) | ✅ en pibot |
