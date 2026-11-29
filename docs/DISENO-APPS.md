@@ -740,7 +740,7 @@ kubectl -n miapp create job --from=cronjob/config-backup-miapp backup-prueba
 ```
 
 Si algo falla después del merge, el arreglo es otro PR (o `git revert`): Flux sigue a `main` y revierte los parches
-hechos a mano. `cluster/kustomization.yml` es la raíz de la época de `kubectl apply -k`; Flux no la usa.
+hechos a mano.
 
 ---
 

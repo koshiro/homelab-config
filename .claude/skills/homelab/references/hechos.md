@@ -82,9 +82,8 @@ Solo datos estables. Lo que cambia (pods, NodePorts libres, disco) se consulta c
 - **Desde 2026-10-16 (`main@be8de3e`) Flux gestiona todo `cluster/`:** 28 Kustomizations activas, 0 suspendidas,
   prune apagado (fase 7) y el operador CNPG como HelmRelease `cnpg` (release v2). Un merge a `main` es el despliegue;
   `kubectl apply -k` ya no se usa en ninguna carpeta (`hl.py sops apply` se quitó). Probar en caliente: receta
-  *cambio temporal en vivo*. `cluster/kustomization.yml` y los `kustomization.yaml` de capa (`00-infrastructure/`…)
-  son de la época de `kubectl apply -k`: Flux no los usa y la raíz no incluye immich, minecraft, claude-remote ni
-  postgresql. (2026-10-16)
+  *cambio temporal en vivo*. La raíz `cluster/kustomization.yml` y las
+  kustomizations de capa se borraron el 2026-11-29: cada carpeta hoja entra por `cluster/flux/`. (2026-10-16)
 - Avisos de Flux (fase 5, PR #101): ks `flux-avisos` → `cluster/flux/avisos/`. Alert `telegram` (eventSeverity error,
   bot de Alertmanager; el chat va en claro en `spec.channel`, el Provider telegram no lo lee del secret) y Alert
   `github` (checks `flux/<ks>` en el commit de main; token fine-grained «flux-homelab-commit-status», solo Commit
