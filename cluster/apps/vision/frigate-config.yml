@@ -1,0 +1,50 @@
+# Fuente de verdad: git. Un initContainer la copia a /config en cada arranque (lo que se cambie en la UI se pierde).
+mqtt:
+  enabled: false        # se activa con Home Assistant (docs/PLAN-VISION.md)
+
+database:
+  path: /config/frigate.db
+
+detectors:
+  onnx:
+    type: onnx
+
+model:
+  model_type: yolo-generic
+  width: 320
+  height: 320
+  input_tensor: nchw
+  input_dtype: float
+  path: /config/model_cache/yolov9-s-320.onnx
+  labelmap_path: /labelmap/coco-80.txt
+
+ffmpeg:
+  hwaccel_args: preset-nvidia
+
+cameras:
+  cam_bano_gatos:
+    ffmpeg:
+      inputs:
+        - path: rtsp://vision:{FRIGATE_RTSP_PASSWORD}@go2rtc.vision.svc.cluster.local:8554/cam_bano_gatos
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      enabled: true
+      width: 1280
+      height: 720
+      fps: 5
+
+objects:
+  track: [dog, cat]
+
+record:
+  enabled: false        # fase 2: grabaciones en NFS
+
+snapshots:
+  enabled: true
+  bounding_box: true
+  retain:
+    default: 7
+
+telemetry:
+  version_check: false

@@ -1,6 +1,14 @@
 # Visión AI (namespace `vision`)
 
-Plan completo, decisiones y fases: [`docs/PLAN-VISION.md`](../../../docs/PLAN-VISION.md). Hoy: fase 0 (go2rtc).
+Plan completo, decisiones y fases: [`docs/PLAN-VISION.md`](../../../docs/PLAN-VISION.md). Hoy: video, detección de
+`dog`/`cat` y aviso con foto por Telegram (bot de Alertmanager).
+
+| Pieza | Detalle |
+|---|---|
+| Frigate | `https://192.168.1.131:30871` (certificado autofirmado). Clave inicial de `admin`: `kubectl -n vision logs deploy/frigate \| grep -A3 -i password`; cambiarla al entrar |
+| Config | `frigate-config.yml` (git manda: la UI no persiste cambios de configuración) |
+| Modelo | initContainer `modelo` → `exportar-modelo.sh`, una vez, queda en el PVC |
+| Avisos | `avisador.py`: consulta la API de Frigate cada 2 s, un aviso por cámara y etiqueta cada `ENFRIAMIENTO_S` |
 
 | | |
 |---|---|

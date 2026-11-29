@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: frigate-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frigate
+  labels:
+    app: frigate
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  progressDeadlineSeconds: 1200   # primer arranque: imagen de varios GB y generación del modelo
+  selector:
+    matchLabels:
+      app: frigate
+  template:
+    metadata:
+      labels:
+        app: frigate
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      runtimeClassName: nvidia
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: node-role.kubernetes.io/media-worker, operator: In, values: ["true"]}
+      initContainers:
+        # Sin secretos montados: ejecuta código de terceros (torch.load de pesos con SHA-256 fijado)
+        - name: modelo
+          image: python:3.11-slim
+          command: [sh, /scripts/exportar-modelo.sh]
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 4Gi}
+          volumeMounts:
+            - {name: data, mountPath: /config, subPath: config}
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+        - name: config
+          image: busybox:1.38
+          command: [cp, /git/frigate-config.yml, /config/config.yml]
+          volumeMounts:
+            - {name: data, mountPath: /config, subPath: config}
+            - {name: scripts, mountPath: /git, readOnly: true}
+      containers:
+        - name: frigate
+          image: ghcr.io/blakeblackshear/frigate:0.18.3-tensorrt
+          env:
+            - {name: TZ, value: America/Santiago}
+            - {name: NVIDIA_DRIVER_CAPABILITIES, value: "compute,video,utility"}
+            - name: FRIGATE_RTSP_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: frigate, key: rtsp_password}
+          ports:
+            - {name: ui, containerPort: 8971}
+            - {name: interna, containerPort: 5000}
+          startupProbe:
+            httpGet: {path: /api/version, port: interna}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /api/version, port: interna}
+          livenessProbe:
+            httpGet: {path: /api/version, port: interna}
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: {cpu: 500m, memory: 3Gi, nvidia.com/gpu: "1"}
+            limits: {memory: 4Gi, nvidia.com/gpu: "1"}
+          volumeMounts:
+            - {name: data, mountPath: /config, subPath: config}
+            - {name: data, mountPath: /media/frigate, subPath: media}
+            - {name: shm, mountPath: /dev/shm}
+            - {name: cache, mountPath: /tmp/cache}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: frigate-data
+        - name: scripts
+          configMap:
+            name: frigate-archivos
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}
+        - name: cache
+          emptyDir: {medium: Memory, sizeLimit: 512Mi}
+---
+# UI con usuario y clave (HTTPS autofirmado): https://192.168.1.131:30871
+apiVersion: v1
+kind: Service
+metadata:
+  name: frigate-ui
+spec:
+  type: NodePort
+  selector:
+    app: frigate
+  ports:
+    - {name: ui, port: 8971, targetPort: ui, nodePort: 30871}
+---
+# API sin autenticación: solo para pods de este namespace (NetworkPolicy)
+apiVersion: v1
+kind: Service
+metadata:
+  name: frigate
+spec:
+  selector:
+    app: frigate
+  ports:
+    - {name: interna, port: 5000, targetPort: interna}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frigate
+spec:
+  podSelector:
+    matchLabels:
+      app: frigate
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8971}
+    - from:
+        - podSelector:
+            matchLabels:
+              app: avisador
+      ports:
+        - {protocol: TCP, port: 5000}

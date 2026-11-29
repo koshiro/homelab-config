@@ -1,9 +1,19 @@
-# Visión AI con cámaras. Plan y fases: docs/PLAN-VISION.md. secret.sops.yaml entra por solo-flux/.
+# Visión AI. Plan y fases: docs/PLAN-VISION.md. Los *.sops.yaml entran por solo-flux/.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: vision
 resources:
   - namespace.yml
   - go2rtc.yml
+  - frigate.yml
+  - avisador.yml
+configMapGenerator:
+  - name: frigate-archivos
+    files:
+      - frigate-config.yml
+      - exportar-modelo.sh
+  - name: avisador-script
+    files:
+      - avisador.py
 components:
   - ../../components/proteger-datos
