@@ -7,7 +7,7 @@ Ollama también la usan). Todo el estado vive en el volumen NFS `homelab-storage
 
 | Archivo | Qué hace |
 |---|---|
-| `00-deployment.yaml` | Solo arranca `main.py` con `--use-sage-attention --fast fp16_accumulation --enable-assets` (imagen pública `nvidia/cuda`, que trae gcc/nvcc para Triton). No instala nada. |
+| `00-deployment.yaml` | Solo arranca `main.py` con `--use-sage-attention --cache-ram 6 --enable-assets` (imagen pública `nvidia/cuda`, que trae gcc/nvcc para Triton). No instala nada. |
 | `custom-nodes/homelab_asset_subfolder/` | Parche propio montado por ConfigMap (`kustomization.yaml`): agrega el subfolder a `/api/assets` para que «Insert as node» desde Media Assets apunte a la imagen correcta. Lo aplica Flux al mergear (el hash del ConfigMap reinicia el deployment). |
 | `06-job-build-env.yaml` | Construye/actualiza el entorno: ComfyUI a la última release `v*`, Python 3.12 (uv, en `/app/.python`), PyTorch 2.14 + CUDA 13.0, SageAttention 2.2 compilado para sm_86, extensiones usadas por los workflows (las demás a `custom_nodes/.disabled`). Lock en `venv/requirements.lock`. |
 | `07-job-download-models.yaml` | Descarga los modelos con verificación SHA256 (Civitai con el token de `secret-civitai.sops.yaml`). Idempotente. |
@@ -126,10 +126,30 @@ stock (580). Lo instala el rol Ansible `nvidia_gpu` (tag `gpu_unlock`); se compr
 
 MOSS gana poco porque sus pesos son INT8 y la atención va con SageAttention (int8), que no tenían el límite. Los
 modelos bf16/fp16 sin cuantizar (Z-Image, SDXL, Flux bf16) son los que más ganan. Con el desbloqueo, la acumulación
-FP32 ya es más rápida que `--fast fp16_accumulation`, que además pierde precisión.
+FP32 ya es más rápida que `--fast fp16_accumulation`, que además pierde precisión: se quitó del deployment el 2026-12-02.
+
+**Qué cabe en 8 GB:** un modelo que no cabe entero corre con offload y pierde más de lo que gana el desbloqueo
+(Dirty-MossV2 bf16 de 10 GB: 0.95 s/paso contra 0.505 en INT8). MOSS y Krea 2 en bf16 no caben (9.9 y 25 GB); de
+lo nuevo, en bf16 solo caben los Anima (2B/2.9B, 4–5.7 GB) y los SDXL/Illustrious (6.8 GB).
+
+**Acelerar INT8 (MOSS), medido el 2026-12-02:** muestrea al 100 % de SM y topado en 220 W, así que manda la
+energía. EasyCache (`reuse_threshold` 0.2) baja de 0.505 a 0.39 s/paso (−23 %, revisar calidad); subir el límite a
+242 W (`nvidia-smi -pl 242`) solo da −3 % con +10 % de consumo y 83 °C, no vale la pena; `TorchCompileModel` falla
+con el offload asíncrono (`'torch.Stream' object has no attribute 'cuda_stream'`).
 
 Para desactivarlo: borrar `/etc/default/grub.d/90-gpu-unlock.cfg` en node-1, `sudo update-grub` y reiniciar la VM
 (drain + `qm shutdown 102` / `qm start 102`), y poner `gpu_unlock_enabled: false` en el rol.
+
+## Video (Wan 2.2 TI2V-5B)
+
+Texto o imagen → video a 24 fps con `Wan2.2-TI2V-5B-Q8_0.gguf` (UnetLoaderGGUF), `umt5_xxl_int8_convrot` (CLIPLoader
+tipo `wan`) y `wan2.2_vae`; descarga en `07-job-download-models.yaml`. El fp16 de 10 GB no cabe. Plantilla probada:
+`.claude/skills/comfyui/wan_clip.py` (ModelSamplingSD3 shift 8, KSampler uni_pc/simple, 20 pasos, CFG 5).
+
+- **`ModelComputeDtype` = bf16 después del loader:** corre más rápido con gpu-unlock que en fp16. Con
+  `--fast fp16_accumulation` (ya quitado) el kernel fp16 de comfy_kitchen fallaba en Wan (`cutlass_fp16_linear: K mismatch`).
+- Medido el 2026-12-02 (Ollama sin modelo cargado; VRAM ~7.2 GB, 86 °C): 832×480 · 49 frames (2 s) = 82 s en
+  total (2.1 s/paso); 1280×704 · 121 frames (5 s) = 7 min 45 s (17.6 s/paso).
 
 ## Problemas comunes
 

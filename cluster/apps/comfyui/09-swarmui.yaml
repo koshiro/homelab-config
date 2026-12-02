@@ -1,6 +1,6 @@
 # SwarmUI: interfaz de generación cómoda (prompt, parámetros, galería, lotes) sobre el ComfyUI existente.
 # No usa GPU ni carga modelos: le manda los trabajos a ComfyUI (backend "ComfyUI API By URL" →
-# http://comfyui.comfyui.svc:8188), así que rinde igual que ComfyUI con SageAttention y fp16_accumulation.
+# http://comfyui.comfyui.svc:8188), así que rinde igual que ComfyUI con SageAttention y gpu-unlock.
 # Todo vive en el volumen NFS de ComfyUI:
 #   swarmui/        código (git), src/bin/ compilado y Data/ (ajustes, backends, usuarios)
 #   models/         los mismos modelos de ComfyUI (misma ruta relativa = mismos nombres). En Server → Server
