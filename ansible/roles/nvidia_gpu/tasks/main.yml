@@ -116,7 +116,85 @@
         state: restarted
       when: nvidia_runtime_config.changed
 
-- name: NVIDIA | 4. Verificación final
+- name: NVIDIA | 4. gpu-unlock (tensor cores FP16/BF16/TF32 a velocidad completa)
+  # Medido en la RTX 3070 de node-1 el 2026-12-02 (ver cluster/apps/comfyui/README.md § gpu-unlock).
+  # Se aplica al reiniciar: drain del nodo y reinicio de la VM (no lo hace el rol). Para desactivarlo, quitar
+  # /etc/default/grub.d/90-gpu-unlock.cfg, update-grub y reiniciar.
+  tags: nvidia, gpu_unlock
+  when: gpu_unlock_enabled | bool
+  block:
+    - name: Dependencias para compilar el módulo y extraer el firmware
+      ansible.builtin.apt:
+        name:
+          - git
+          - dkms
+          - build-essential
+          - "linux-headers-{{ ansible_kernel }}"
+          - python3
+          - xz-utils
+        state: present
+
+    - name: Fuentes de gpu-unlock en el commit fijado
+      ansible.builtin.git:
+        repo: "{{ gpu_unlock_repo }}"
+        dest: "{{ gpu_unlock_dir }}/src"
+        version: "{{ gpu_unlock_commit }}"
+        force: true
+      register: gpu_unlock_src
+
+    - name: Descargar el driver de NVIDIA y extraer el firmware (una carpeta por commit)
+      ansible.builtin.command:
+        cmd: >-
+          make inputs firmware
+          INPUTS={{ gpu_unlock_dir }}/inputs
+          ASSETS={{ gpu_unlock_dir }}/assets-{{ gpu_unlock_commit }}
+        chdir: "{{ gpu_unlock_dir }}/src"
+        creates: "{{ gpu_unlock_dir }}/assets-{{ gpu_unlock_commit }}/gsp_ga10x.bin"
+
+    - name: Borrar el driver descargado y las fuentes extraídas (~600 MB; el disco de node-1 es justo)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ gpu_unlock_dir }}/inputs"
+        - "{{ gpu_unlock_dir }}/assets-{{ gpu_unlock_commit }}.src"
+
+    - name: Instalar fuentes DKMS, firmware y hook del initramfs
+      ansible.builtin.command:
+        cmd: >-
+          make install-dkms install-firmware install-initramfs-tools
+          ASSETS={{ gpu_unlock_dir }}/assets-{{ gpu_unlock_commit }}
+        chdir: "{{ gpu_unlock_dir }}/src"
+      when: gpu_unlock_src.changed
+      changed_when: true
+
+    - name: Compilar e instalar el módulo con DKMS en cada kernel con headers
+      # No solo el kernel en uso: unattended-upgrades deja kernels nuevos instalados que arrancan en el próximo
+      # reinicio (2026-12-02 arrancó 5.15.0-204 sin el módulo). Los kernels que se instalen después los cubre dkms.
+      ansible.builtin.shell: |
+        set -e
+        m="-m gpu-unlock -v {{ gpu_unlock_version }}"
+        dkms status $m | grep -q . || dkms add $m
+        for k in $(ls /lib/modules); do
+          [ -e "/lib/modules/$k/build" ] || continue
+          if [ "{{ gpu_unlock_src.changed }}" = "True" ] || ! dkms status $m -k "$k" | grep -q installed; then
+            dkms build $m -k "$k" --force && dkms install $m -k "$k" --force && echo "instalado $k"
+          fi
+        done
+      register: gpu_unlock_dkms
+      changed_when: "'instalado' in gpu_unlock_dkms.stdout"
+      notify: Regenerar initramfs
+
+    - name: Activar el desbloqueo en la línea de comandos del kernel
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/90-gpu-unlock.cfg
+        mode: '0644'
+        content: |
+          # Gestionado por Ansible (rol nvidia_gpu). Lo carga el initramfs antes que nvidia.
+          GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT gpu_unlock.targets={{ gpu_unlock_targets }}"
+      notify: Actualizar grub
+
+- name: NVIDIA | 5. Verificación final
   tags: nvidia, verify
   block:
     - name: Esperar 15 segundos para que el agente se estabilice

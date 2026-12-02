@@ -1,3 +1,14 @@
 ---
 # Última versión estable verificada en k3s-node-1 (2026-11-09). Los 4 paquetes deben llevar la misma.
 nvidia_gpu_toolkit_version: "1.20.1-1"
+
+# gpu-unlock (github.com/Zagitta/gpu-unlock): quita el límite de NVIDIA que deja a la mitad los tensor cores
+# FP16/BF16/TF32 con acumulación FP32 en las GeForce. Módulo que corre en el initramfs antes del driver stock.
+# Commit fijo, revisado el 2026-12-02. Solo descarga y extrae (no ejecuta) el driver 610.43.03 de download.nvidia.com.
+gpu_unlock_enabled: true
+gpu_unlock_repo: "https://github.com/Zagitta/gpu-unlock"
+gpu_unlock_commit: "7eb51bc"
+gpu_unlock_version: "2.0.0"
+# Dirección PCI de la GPU dentro de la VM (lspci -D). "all" = toda tarjeta soportada sin driver.
+gpu_unlock_targets: "0000:01:00.0"
+gpu_unlock_dir: /opt/gpu-unlock

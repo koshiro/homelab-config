@@ -15,7 +15,8 @@ Solo datos estables. Lo que cambia (pods, NodePorts libres, disco) se consulta c
   `autotrim=on` desde el 2026-10-17 (antes solo el TRIM mensual de Debian). Desde el 2026-10-18 es el pool `replica` (syncoid cada hora a las :20, `syncoid-replica.timer`) y los zvols de las
   VMs van sin `refreservation` (102 = 150 GB, 103/104 = 80 GB); reemplazo en `docs/PENDIENTES.md` § 4f. `fio` instalado en
   pve; resultados crudos en `/root/nvme1-test/`. (2026-10-17)
-- kubectl local apunta a `k3s-node-0:6443`; no hace falta ssh para kubectl. GPU RTX 3070 solo en node-1.
+- kubectl local apunta a `k3s-node-0:6443`; no hace falta ssh para kubectl. GPU RTX 3070 solo en node-1,
+  con gpu-unlock (tensor cores FP16/BF16 al doble; rol `nvidia_gpu`, tag `gpu_unlock`, README de comfyui). (2026-12-02)
 - k3s v1.35.9+k3s1 en los 4 nodos (etcd 3.6.14, containerd 2.2.7, Traefik 3.7.13; todos cgroup v2). La unidad `k3s`
   de pibot lleva `--write-kubeconfig-mode 644 --node-ip 192.168.1.15` y hay una `k3s-agent` vieja, desactivada, que
   apunta a node-1: no correr get.k3s.io sin esos flags; subir con `scripts/k3s-binario.sh` (receta *Subir k3s*).
@@ -94,6 +95,13 @@ Solo datos estables. Lo que cambia (pods, NodePorts libres, disco) se consulta c
 - Horas: el usuario está en GMT-3; APIs y logs dan UTC: convertir al reportar.
 
 ## Trampas (error → forma correcta)
+- `hl.py ssh node-1` falla con «Host key … has changed» → la llave de host de node-1 cambió el 2026-11-09. Comprobarla
+  sin SSH: `kubectl debug node/k3s-node-1 --image=busybox:1.36 -- cat /host/etc/ssh/ssh_host_ecdsa_key.pub` y
+  `ssh-keygen -lf -`; recién ahí `ssh-keygen -R`. «Permission denied (publickey)» con el agente vacío →
+  `ssh-add --apple-load-keychain` (la passphrase de `id_ed25519_homelab` está en el Llavero). (2026-12-02)
+- Reiniciar node-1 arranca el kernel más nuevo que dejó unattended-upgrades, no `uname -r` → un módulo DKMS
+  instalado solo para el kernel en uso no carga. Compilar para cada `/lib/modules/*/build` (rol `nvidia_gpu`). (2026-12-02)
+- `ansible-playbook` no encontraba roles → `roles_path = roles` en `ansible/ansible.cfg` (correr desde `ansible/`). (2026-12-02)
 - Cambié algo en `pibot/` (`etc/k3s-config.yaml`) y mergeé, pero el host no cambió (el scrape de etcd estuvo caído 26 h)
   → Flux no aplica archivos del host. Después del merge: `ansible-playbook ansible/playbooks/maintenance/playbook_pibot_config.yml`
   (`--check --diff` muestra la deriva; reinicia k3s, API caído ~2 min, solo si el archivo cambió). Si se olvida, la
