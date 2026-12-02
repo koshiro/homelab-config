@@ -59,7 +59,7 @@ UI para probar con el navegador: `http://192.168.1.15:30188` (NodePort; el domin
 - El usuario no quiere un custom node para persistir el historial (2026-10-15); las imágenes `[output]` de un
   workflow se reseleccionan desde Media Assets.
 
-- `--fast fp16_accumulation` rompe Wan 2.2 (`cutlass_fp16_linear: K mismatch` en comfy_kitchen) → nodo
+- `--fast fp16_accumulation` (quitado del deployment el 2026-12-02; no volver a ponerlo) rompía Wan 2.2 (`cutlass_fp16_linear: K mismatch` en comfy_kitchen) → nodo
   `ModelComputeDtype` = bf16 tras el loader. Con gpu-unlock la acumulación FP32 ya es más rápida que ese flag. (2026-12-02)
 - Re-encolar el mismo prompt devuelve la caché (0.2 s) aunque se llame `/api/free` entre medio si es el único trabajo →
   variar los trabajos o el `filename_prefix` no basta; usar varios trabajos distintos. (2026-12-02)
