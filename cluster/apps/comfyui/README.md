@@ -108,6 +108,29 @@ Time-slicing no reparte VRAM: si Plex transcodifica o Ollama tiene un modelo car
 genera, ComfyUI descarga parte del modelo a RAM (más lento) o puede quedarse sin memoria. Ver uso con
 `kubectl -n ollama-stack exec deploy/ollama -- nvidia-smi`.
 
+## gpu-unlock (tensor cores a velocidad completa)
+
+NVIDIA limita a la mitad los tensor cores de las GeForce en FP16/BF16/TF32 con acumulación FP32.
+[gpu-unlock](https://github.com/Zagitta/gpu-unlock) quita ese límite al arrancar node-1, antes de que cargue el driver
+stock (580). Lo instala el rol Ansible `nvidia_gpu` (tag `gpu_unlock`); se comprueba con
+`sudo journalctl -k -b | grep gpu_unlock` en node-1 (debe decir `unlocked`). Medido el 2026-12-02 en la RTX 3070:
+
+| Prueba | Antes | Después |
+|---|---:|---:|
+| GEMM BF16 (acum. FP32) | 42.4 TFLOPS | 73.6 TFLOPS (+74 %) |
+| GEMM FP16 (acum. FP32) | 37.7 TFLOPS | 72.7 TFLOPS (+93 %) |
+| GEMM TF32 | 20.9 TFLOPS | 35.6 TFLOPS (+70 %) |
+| GEMM FP16 con acum. FP16 (`--fast fp16_accumulation`) | 65.2 TFLOPS | 65.6 TFLOPS |
+| SDPA BF16 (2×24×4096×128) | 10.27 ms | 6.20 ms (−40 %) |
+| MOSSImage INT8, 896×576, 25 pasos (8 trabajos reales ×2) | 0.563 s/paso | 0.513 s/paso (−9 %) |
+
+MOSS gana poco porque sus pesos son INT8 y la atención va con SageAttention (int8), que no tenían el límite. Los
+modelos bf16/fp16 sin cuantizar (Z-Image, SDXL, Flux bf16) son los que más ganan. Con el desbloqueo, la acumulación
+FP32 ya es más rápida que `--fast fp16_accumulation`, que además pierde precisión.
+
+Para desactivarlo: borrar `/etc/default/grub.d/90-gpu-unlock.cfg` en node-1, `sudo update-grub` y reiniciar la VM
+(drain + `qm shutdown 102` / `qm start 102`), y poner `gpu_unlock_enabled: false` en el rol.
+
 ## Problemas comunes
 
 - **Pod en Init `check-env`:** falta el entorno → ejecutar `06-job-build-env.yaml`.
