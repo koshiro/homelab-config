@@ -45,6 +45,12 @@ spec:
               diffusion_models|intorealism_zitV10.safetensors|https://civitai.com/api/download/models/3354988?fileId=3242450|cd68888ae1b792cce7871778dd436633a68c579510754e96128839ba5f496ddb
               # Prueba: GonzaLomo ZPop Insta2 (INT8)
               diffusion_models|gonzalomoZpop_insta2_int8.safetensors|https://civitai.com/api/download/models/2845943?fileId=3080378|cb52ecd82ab41bce95cb91b324ae3004696dfcb5e9ca31e5580c3911bc3783fb
+              # Dirty-MossV2 bf16 (Civitai 3473330): 10 GB, no cabe en 8 GB → 0.95 s/paso vs 0.505 en INT8 (2026-12-02)
+              diffusion_models|dirtyMossV2_bf16.safetensors|https://civitai.com/api/download/models/3473330?fileId=3378062|3417d0d05a1418c4eee5ff4240ff7dc4b90e509ccc1c8c855c31c801201c1bb7
+              # Video: Wan 2.2 TI2V-5B (texto o imagen → video, 24 fps). GGUF Q8 (5.4 GB, cabe en 8 GB; el fp16 de 10 GB no)
+              diffusion_models|Wan2.2-TI2V-5B-Q8_0.gguf|https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q8_0.gguf|57bece983817ab2f957546683bb670f13be7d99022d45674840cd999a050ea8f
+              text_encoders|umt5_xxl_int8_convrot.safetensors|https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/text_encoders/umt5_xxl_int8_convrot.safetensors|79e9ab4946df522669350682a59efd9d9cf4f5db84b2e6f7e4e56d3647247c57
+              vae|wan2.2_vae.safetensors|https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors|e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156
               LIST
               while IFS='|' read -r dir name url sha; do
                 dir=$(echo "$dir" | tr -d ' '); case "$dir" in ''|'#'*) continue ;; esac

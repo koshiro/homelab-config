@@ -18,6 +18,12 @@ $C api '/api/assets?include_tags=output&limit=2'   # API interna desde el pod (s
 $C logs [regex]
 ```
 
+Medir velocidad sin tocar el workflow del usuario (copiar al pod con `kubectl cp` y correr con `/app/venv/bin/python`):
+`bench_comfy.py extract N` guarda los últimos N trabajos; `[UNET=x.safetensors] [PATCH=easycache:0.2|compile]
+bench_comfy.py run <tag> [reps]` los re-encola idénticos (salida en `output/bench/<tag>/`) y da s/paso por progreso
+(vacía la caché con `/api/free`, así que el total incluye recargar el modelo del NFS). `wan_clip.py W H frames pasos`:
+clip de prueba de Wan 2.2 (README § Video).
+
 UI para probar con el navegador: `http://192.168.1.15:30188` (NodePort; el dominio pide Access). El objeto
 `window.app` (o `window.comfyAPI.app.app`) permite leer `app.graph._nodes` y valores de widgets.
 
@@ -52,6 +58,11 @@ UI para probar con el navegador: `http://192.168.1.15:30188` (NodePort; el domin
   `POST /api/prompt` valida rutas sin gastar GPU (sale a `temp/`, se borra al reiniciar).
 - El usuario no quiere un custom node para persistir el historial (2026-10-15); las imágenes `[output]` de un
   workflow se reseleccionan desde Media Assets.
+
+- `--fast fp16_accumulation` rompe Wan 2.2 (`cutlass_fp16_linear: K mismatch` en comfy_kitchen) → nodo
+  `ModelComputeDtype` = bf16 tras el loader. Con gpu-unlock la acumulación FP32 ya es más rápida que ese flag. (2026-12-02)
+- Re-encolar el mismo prompt devuelve la caché (0.2 s) aunque se llame `/api/free` entre medio si es el único trabajo →
+  variar los trabajos o el `filename_prefix` no basta; usar varios trabajos distintos. (2026-12-02)
 
 ## Ciclo de aprendizaje
 
